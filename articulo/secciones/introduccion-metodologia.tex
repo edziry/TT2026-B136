@@ -1,0 +1,272 @@
+% =====================================================================
+%  introduccion-metodologia.tex - Secciones I y II
+% =====================================================================
+% =====================================================================
+\section{Introducción}
+% =====================================================================
+
+El sistema penal acusatorio, unificado en México por el Código Nacional de
+Procedimientos Penales (CNPP) [\ref{ref:cnpp}], genera un volumen considerable de
+actuaciones documentales: carpetas de investigación, registros de audiencia,
+evidencias y resoluciones judiciales que conforman el expediente de cada caso.
+El artículo~227 del CNPP define la cadena de custodia como el sistema de
+control y registro que preserva la identidad y el estado original de los
+indicios; garantizar su integridad y su trazabilidad es, por lo tanto, una
+condición de validez del proceso.
+
+La transición hacia el expediente electrónico reduce el extravío de documentos
+y el rezago, pero introduce riesgos que no existían en el papel. De acuerdo con
+el ESET Security Report 2025, el 27\% de las organizaciones latinoamericanas
+sufrió al menos un ciberataque durante 2024 y un 32\% adicional no contó con
+herramientas para confirmar si había sido atacado [\ref{ref:eset2025}]. Los
+despachos legales concentran información confidencial de muchos clientes en un
+mismo repositorio, y una evidencia digital almacenada sin garantías
+criptográficas resulta impugnable ante un tribunal.
+
+La legislación mexicana establece requisitos precisos para el valor probatorio
+de un documento electrónico. El Código de Comercio considera fiable la firma
+cuyos datos de creación están bajo el control exclusivo del firmante y que
+permite detectar cualquier alteración posterior (art.~97) [\ref{ref:ccom}], y la
+NOM-151-SCFI-2016 presume la integridad de un mensaje de datos que ha
+permanecido inalterado desde su generación [\ref{ref:nom151}].
+
+Las plataformas comerciales de gestión legal analizadas (Clio, MyCase y
+PracticePanther) ofrecen cifrado en reposo, TLS, autenticación de múltiples
+factores y control de acceso por roles. Sin embargo, estos mecanismos controlan
+quién accede a la información, pero no generan una prueba criptográfica de
+quién realizó una operación ni cuándo la realizó: no firman de forma nativa con
+certificados X.509 ni sellan con un protocolo de tiempo.
+
+El presente trabajo se ubica en esa brecha. Su objetivo es desarrollar un
+prototipo de sistema web para la gestión de expedientes digitales y la
+actividad procesal de un despacho legal, que brinde los servicios
+criptográficos de integridad y no repudio para el manejo de contratos, así
+como mecanismos de autenticación para accesos y gestión de credenciales. El
+alcance se acota a la materia penal, a un despacho de la Ciudad de México como
+caso de estudio y a una instancia de inquilino único.
+
+% =====================================================================
+\section{Metodología}
+% =====================================================================
+
+El desarrollo siguió la metodología ágil Extreme Programming (XP)
+[\ref{ref:beck2004}], adecuada para un equipo de dos integrantes con requisitos
+técnicos inciertos. Se planificaron diez iteraciones semanales divididas en dos
+fases. La primera reunió la investigación normativa, cuarenta historias de
+usuario agrupadas en siete módulos, 18 casos de uso y el diseño técnico; la
+segunda fue el ciclo de codificación con programación en pares, desarrollo
+guiado por pruebas (TDD) e integración continua.
+
+El análisis de riesgos fijó el orden de construcción: primero el núcleo
+criptográfico, demostrado por línea de comandos, y después la gestión procesal
+y las vistas web. Toda lógica criptográfica o de dominio se integró junto con
+sus pruebas, y los vectores oficiales de cada estándar (FIPS~180-4, GCM,
+RFC~6238 y RFC~4226) fueron las primeras pruebas escritas. El sistema está
+constituido por tres bloques principales: la arquitectura del servidor, los
+servicios criptográficos y la gestión de la actividad procesal, que se
+describen a continuación.
+
+\subsection{Arquitectura del Sistema.}
+
+El servidor, escrito en Rust, sigue la arquitectura hexagonal de puertos y
+adaptadores [\ref{ref:cockburn2005}]. Es un espacio de trabajo de cinco módulos
+(\emph{crates}) cuya dirección de dependencias la impone el propio grafo de
+compilación, como se observa en la Fig.~\ref{fig:arquitectura}. El módulo
+\emph{domain} contiene las entidades y reglas, y no depende de ningún otro;
+\emph{application} orquesta los casos de uso sobre puertos;
+\emph{infrastructure} implementa los adaptadores de criptografía, PostgreSQL,
+Redis y la autoridad de sellado; \emph{web} expone la API HTTP con el marco
+Axum, y \emph{bin} es la raíz de composición que ensambla los adaptadores y
+ofrece una interfaz de línea de comandos.
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw, align=center, minimum height=0.8cm, inner sep=3pt,
+    fill=white},
+  arr/.style={-{Stealth[length=2mm]}, semithick}]
+  \node[box, minimum width=5.8cm, fill=black!8] (bin)
+    {\textbf{bin}: raíz de composición y CLI};
+  \node[box, minimum width=2.5cm, below left=0.65cm and -2.5cm of bin] (web)
+    {\textbf{web}\\API HTTP (Axum)};
+  \node[box, minimum width=2.5cm, below right=0.65cm and -2.5cm of bin] (inf)
+    {\textbf{infrastructure}\\criptografía, BD, TSA};
+  \node[box, minimum width=3.0cm, below=1.9cm of bin] (app)
+    {\textbf{application}\\casos de uso y puertos};
+  \node[box, minimum width=3.0cm, below=0.55cm of app, fill=black!8] (dom)
+    {\textbf{domain}\\entidades y reglas};
+  \draw[arr] (bin.south -| web.north) -- (web.north);
+  \draw[arr] (bin.south -| inf.north) -- (inf.north);
+  \draw[arr] (web.south) -- (app.north west);
+  \draw[arr] (inf.south) -- (app.north east);
+  \draw[arr] (app) -- (dom);
+  \node[box, left=0.35cm of web, minimum width=1.3cm, rounded corners=3pt]
+    (ui) {Interfaz\\Qadra};
+  \node[box, right=0.35cm of inf, minimum width=1.3cm, rounded corners=3pt]
+    (db) {PostgreSQL\\Redis};
+  \draw[arr, dashed] (ui) -- (web);
+  \draw[arr, dashed] (inf) -- (db);
+\end{tikzpicture}}
+\caption{Arquitectura hexagonal del servidor. Las flechas sólidas indican la
+dependencia entre módulos y las punteadas la comunicación con la interfaz y
+los almacenes.}
+\label{fig:arquitectura}
+\end{figure}
+
+PostgreSQL conserva los documentos cifrados, sus claves envueltas, las firmas,
+los tokens de tiempo y la bitácora bajo una misma frontera transaccional,
+mientras que Redis administra el estado efímero de autenticación: sesiones
+opacas revocables, desafíos de un solo intento, límites de intentos y
+reclamaciones de códigos de un solo uso. La interfaz web, construida con Astro
+y Svelte, se entrega como archivos estáticos; la autoridad certificadora (CA)
+interna cuenta con un portal administrativo separado.
+
+\subsection{Servicios Criptográficos.}
+
+La Tabla~\ref{tab:primitivas} resume las primitivas empleadas y el servicio de
+seguridad que provee cada una. Los servicios se implementan en los siguientes
+seis procesos.
+
+\begin{table}[!t]
+\centering
+\caption{Primitivas criptográficas y servicio que proveen}
+\label{tab:primitivas}
+\fontsize{8}{9.5}\selectfont
+\begin{tabular}{@{}l l l@{}}
+\toprule
+\textbf{Primitiva} & \textbf{Uso en Qadra} & \textbf{Servicio} \\
+\midrule
+SHA-256 & Huella de cada versión & Integridad \\
+AES-256-GCM & Cifrado de documentos & Confidencialidad \\
+RSA-3072 & Firma de documentos & No repudio \\
+RFC~3161 & Sello de tiempo & No repudio \\
+X.509 y CRL & Certificados de la CA & Autenticidad \\
+Argon2id & Resguardo de contraseñas & Autenticación \\
+TOTP & Segundo factor & Autenticación \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\inciso{Integridad y Confidencialidad} Cada versión documental se identifica
+por su resumen SHA-256 [\ref{ref:fips1804}] y se cifra con AES-256-GCM
+[\ref{ref:sp80038d}] mediante envoltura de claves. Para la versión $v$ del
+documento $d$ se genera una clave de datos aleatoria $DEK_{d,v}$ de 32 bytes y
+un nonce $N$ de 96 bits, y la clave maestra del servidor ($KEK$) únicamente
+envuelve a la clave de datos, como lo indican (1) y (2).
+\begin{equation}
+  (C,T) = \mathrm{AES\text{-}GCM}_{DEK_{d,v}}\left(N,\ M,\ d \parallel v\right)
+\end{equation}
+\begin{equation}
+  W_{d,v} = \mathrm{AES\text{-}GCM}_{KEK}\left(N',\ DEK_{d,v}\right)
+\end{equation}
+en donde:
+
+$M$ = documento en claro,
+
+$C$ = texto cifrado,
+
+$T$ = etiqueta de autenticación de 128 bits,
+
+$d \parallel v$ = datos autenticados (identificador y versión).
+
+Como el identificador y la versión forman parte de los datos autenticados,
+descifrar un documento bajo otro contexto falla. Comprometer una clave de datos
+expone una sola versión, y rotar la clave maestra solo reenvuelve claves de 32
+bytes, sin recifrar los documentos.
+
+\inciso{Bitácora Encadenada} Cada operación queda registrada en una bitácora
+en la que el evento $e_i$ se almacena junto con el valor dado por (3).
+\begin{equation}
+  h_i = \mathrm{SHA\text{-}256}\left(h_{i-1} \parallel e_i\right)
+\end{equation}
+De esta forma, modificar o eliminar un evento intermedio rompe la cadena a
+partir de ese punto y la alteración se detecta en la siguiente verificación.
+
+\inciso{Firma Digital} La firma emplea RSA-3072 con SHA-256 y relleno
+PKCS\#1~v1.5 [\ref{ref:fips1865}], compatible con la jerarquía PKI mexicana, lo que
+permitiría migrar a certificados de un Prestador de Servicios de Certificación
+(PSC) sin rediseñar el verificador. Una CA interna emite certificados X.509 y
+listas de revocación conforme a RFC~5280 [\ref{ref:rfc5280}]. La clave privada se
+genera y se usa en el navegador del titular, por lo que el servidor recibe
+firmas y certificados, nunca claves.
+
+\inciso{Sellado de Tiempo} Una autoridad de sellado de tiempo (TSA) local
+emite tokens RFC~3161 [\ref{ref:rfc3161}] sobre el resumen del documento. En un
+contrato entre el despacho y su cliente, el Cliente firma primero y la
+declaración del despacho incluye las huellas de la firma y del sello del
+Cliente, de modo que el orden queda probado por el encadenamiento de huellas.
+Tres sellos completan la evidencia: $T_1$ sobre la firma del Cliente, $T_d$
+sobre el documento y $T_f$ sobre el manifiesto final, con la restricción
+$T_1 \le T_d \le T_f$.
+
+\inciso{Paquete de Evidencia} Cada firma se exporta como un paquete que
+incluye el documento, las firmas, los certificados, la lista de revocación, los
+sellos de tiempo y las instrucciones para comprobarlos (ver Fig.~\ref{fig:evidencia}).
+Quien lo recibe puede validarlo con OpenSSL o con el validador del navegador,
+que no envía el archivo al servidor. Cada comprobación se evalúa en su propio
+instante, de modo que una revocación posterior no borra la validez histórica de
+una firma.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize, node distance=0.3cm,
+  st/.style={draw, align=center, minimum width=3.3cm, minimum height=0.55cm,
+    inner sep=2pt},
+  arr/.style={-{Stealth[length=2mm]}, semithick}]
+  \node[st] (a) {Documento $M$};
+  \node[st, below=of a] (b) {Huella SHA-256 de $M$};
+  \node[st, below=of b] (c) {Firma RSA-3072 del titular};
+  \node[st, below=of c] (d) {Sello de tiempo RFC~3161};
+  \node[st, below=of d, fill=black!8] (e) {Paquete de evidencia};
+  \draw[arr] (a) -- (b); \draw[arr] (b) -- (c);
+  \draw[arr] (c) -- (d); \draw[arr] (d) -- (e);
+  \node[draw, dashed, align=left, right=0.4cm of b, text width=2.9cm,
+    inner sep=3pt] (z) {Contiene: documento, firmas, certificados, CRL,
+    sellos e instrucciones};
+  \node[draw, align=center, rounded corners=3pt, right=0.4cm of e,
+    text width=2.9cm, inner sep=3pt] (v) {Verificación con OpenSSL o en el
+    navegador};
+  \draw[arr] (e) -- (v);
+  \draw[dashed] (z) -- (v);
+\end{tikzpicture}
+\caption{Flujo de no repudio: de la huella del documento al paquete de
+evidencia verificable de forma independiente.}
+\label{fig:evidencia}
+\end{figure}
+
+\inciso{Autenticación y Control de Acceso} Las contraseñas se resguardan con
+Argon2id [\ref{ref:rfc9106}] con parámetros $m = 256$~MiB, $t = 3$ y $p = 1$,
+calibrados para que cada hash nuevo tarde entre 0.5 y 1.0~s. El segundo factor
+es un código TOTP [\ref{ref:rfc6238}] dado por (4).
+\begin{equation}
+  \mathrm{TOTP}(K,t) = \mathrm{Tr}\left(\mathrm{HMAC}_K\left(\left\lfloor
+  t/30 \right\rfloor\right)\right) \bmod 10^{6}
+\end{equation}
+en donde:
+
+$K$ = secreto compartido de 20 bytes,
+
+$t$ = tiempo actual en segundos,
+
+Tr = truncamiento dinámico de RFC~4226.
+
+Se acepta un periodo de tolerancia a cada lado y una reclamación atómica en
+Redis impide reutilizar un código aceptado. El socio con rol Owner puede usar
+además su certificado como primer factor, firmando un desafío nuevo, siempre
+seguido del segundo factor. Cuatro roles (Owner, Litigante, Paralegal y
+Cliente) delimitan los permisos, y la pertenencia al expediente se revalida en
+cada operación.
+
+\subsection{Gestión de la Actividad Procesal.}
+
+El prototipo administra expedientes penales con perfil, participantes
+tipificados, etapas de Investigación, Intermedia y Juicio, audiencias con sus
+resultados, medidas cautelares, resoluciones, recursos, agenda y alertas. El
+cómputo de plazos utiliza los calendarios jurisdiccionales publicados y un
+catálogo finito de supuestos; si falta un dato o la condición no está
+cubierta, el cálculo se bloquea en lugar de suponer un resultado. Cada cambio
+se guarda como una revisión inmutable ligada a los documentos que la
+sustentan.

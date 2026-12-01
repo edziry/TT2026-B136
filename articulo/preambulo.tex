@@ -1,0 +1,72 @@
+% =====================================================================
+%  preambulo.tex - Paquetes, pagina, tipografia y estilos del articulo
+% =====================================================================
+% ---- Pagina: margenes y columnas medidos sobre el ejemplo de la CATT ----
+\usepackage[letterpaper,top=1in,bottom=1in,left=0.75in,right=0.71in,
+  columnsep=15pt]{geometry}
+
+% ---- Idioma y tipografia (Times) ----
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{unicode-math}
+\setmainfont{TeX Gyre Termes}
+\setmathfont{TeX Gyre Termes Math}
+\setmonofont{DejaVu Sans Mono}[Scale=0.82]
+\renewcommand{\normalsize}{\fontsize{10}{11.5}\selectfont}
+\normalsize
+\setlength{\parindent}{17pt}
+\setlength{\parskip}{0pt}
+% Texto justificado sin dividir palabras con guion al final de linea.
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\tolerance=2000
+\widowpenalty=10000
+\clubpenalty=10000
+\setlength{\emergencystretch}{3em}
+\frenchspacing
+\raggedbottom
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[normalem]{ulem}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\pagestyle{empty}
+
+% ---- Encabezados: I. INTRODUCCION / A. Titulo. ----
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\titleformat{\section}{\centering\normalfont\normalsize}
+  {\thesection.\ \ }{0pt}{\scshape}
+\titlespacing*{\section}{0pt}{11.5pt}{11.5pt}
+\titleformat{\subsection}{\normalfont\normalsize}
+  {\thesubsection.}{0.4em}{}
+\titlespacing*{\subsection}{0pt}{11.5pt}{6pt}
+
+% Inciso numerado dentro de un apartado: "1) Titulo: texto..."
+\newcounter{inciso}[subsection]
+\newcommand{\inciso}[1]{\par\refstepcounter{inciso}%
+  \theinciso)~\textit{#1:}~}
+
+% ---- Pies de figura y de tabla ----
+\DeclareCaptionFont{ocho}{\fontsize{8}{9.5}\selectfont}
+\captionsetup[figure]{font=ocho,labelsep=period,justification=centering,
+  name=Fig.,skip=6pt}
+\renewcommand{\thetable}{\Roman{table}}
+\DeclareCaptionLabelFormat{tablaieee}{\fontsize{10}{11.5}\selectfont
+  \textsc{Tabla}~#2}
+\captionsetup[table]{font=ocho,textfont=sc,labelformat=tablaieee,
+  labelsep=newline,justification=centering,skip=6pt}
+
+% ---- Correos como hipervinculos (azul subrayado, como el ejemplo) ----
+\newcommand{\correo}[1]{\href{mailto:#1}{\textcolor{blue}{\uline{#1}}}}
+
+\hyphenation{ex-pe-dien-tes crip-to-grá-fi-cos au-ten-ti-ca-ción
+  pres-ta-dor des-pa-cho}

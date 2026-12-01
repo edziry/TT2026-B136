@@ -1,0 +1,108 @@
+% =====================================================================
+%  resultados-conclusiones.tex - Secciones III y IV y reconocimientos
+% =====================================================================
+% =====================================================================
+\section{Resultados}
+% =====================================================================
+
+La validación combinó cinco niveles de prueba: unitarias, de propiedades, de
+integración con la PKI real, de extremo a extremo sobre el binario compilado y
+funciones de aptitud arquitectónica. El 9 de noviembre de 2026 la integración
+continua ejecutó la campaña completa sobre el código final, con PostgreSQL y
+Redis reales: se aprobaron 6\,397 pruebas del servidor, 1\,056 pruebas
+unitarias de la interfaz, 379 casos de navegador con respuestas controladas y
+45 recorridos de navegador contra servicios reales. La
+Tabla~\ref{tab:resultados} contrasta los resultados con los criterios de éxito
+definidos para cada objetivo.
+
+\begin{table}[!t]
+\centering
+\caption{Resultados frente a los criterios de éxito}
+\label{tab:resultados}
+\fontsize{8}{9.5}\selectfont
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.55cm}
+                >{\raggedright\arraybackslash}p{4.55cm}@{}}
+\toprule
+\textbf{Criterio} & \textbf{Resultado medido} \\
+\midrule
+Firma RSA-3072 verificable de forma independiente &
+Interopera con OpenSSL; contrato firmado y contrafirmado en el servicio
+instalado \\
+Sello RFC~3161 verificable con OpenSSL &
+Tokens aceptados por \texttt{openssl ts -verify} \\
+Detección del 100\% de alteraciones de un byte &
+Todas las mutaciones fueron detectadas \\
+Cero nonces repetidos en 10\,000 cifrados & 10\,000 cifrados sin repetición \\
+Argon2id entre 0.5 y 1.0~s por hash & 659.8~ms en promedio \\
+TOTP con tolerancia de $\pm 1$ periodo &
+Vectores RFC~6238 y 4226 aprobados \\
+Cobertura mínima de 80\% en módulos criptográficos & Entre 92.40 y 97.43\% \\
+Al menos 15 pruebas de extremo a extremo & 22 pruebas sobre el binario real \\
+Caso positivo y negativo por caso de uso & Completo en los 18 casos de uso \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Como complemento, el 8 de noviembre de 2026 se evaluó la usabilidad con dos
+personas ajenas al despacho, con una cuenta de rol Litigante: se completaron 12
+de 12 tareas, 8 sin ayuda y 4 con ayuda. El prototipo se encuentra desplegado
+en un servidor accesible por Internet con su CA y su TSA internas, y su
+respaldo y restauración fueron ensayados. La Fig.~\ref{fig:qadra} muestra la
+ficha de un documento sellado y verificado en la interfaz.
+
+\begin{figure}[!t]
+\centering
+\fbox{\includegraphics[width=0.97\columnwidth]{qadra-verificacion.png}}
+\caption{Ficha de un documento en Qadra con el sello registrado y la
+verificación de integridad comprobada.}
+\label{fig:qadra}
+\end{figure}
+
+% =====================================================================
+\section{Conclusiones}
+% =====================================================================
+
+Se desarrolló Qadra, un prototipo de sistema web con el que un despacho legal
+lleva sus expedientes penales y su actividad procesal (etapas, audiencias,
+plazos y recursos) y protege sus documentos con servicios criptográficos. El
+prototipo está desplegado en un servidor accesible por Internet y cumple los
+seis objetivos específicos planteados.
+
+Respecto a la integridad, cualquier cambio en un documento, por mínimo que
+sea, se detecta: las pruebas de mutación identificaron el 100\% de las
+alteraciones de un solo byte. Respecto a la confidencialidad, cada versión de
+un documento se cifra con su propia llave, por lo que obtener acceso al
+almacenamiento no basta para leerlo. Respecto al no repudio, cada contrato
+queda firmado por el despacho y por su cliente y sellado en el tiempo, de modo
+que ninguna de las partes puede negar haberlo firmado.
+
+La principal aportación del trabajo es que esa evidencia no exige confiar en
+Qadra: cualquier persona puede comprobar las firmas, los sellos y los
+certificados con herramientas independientes, como OpenSSL, sin tener una
+cuenta en el sistema.
+
+El prototipo tiene límites que deben considerarse. La autoridad certificadora
+y la de sellado de tiempo son propias del prototipo; por ello, la firma tiene
+el valor de una firma electrónica simple y el sello no sustituye la constancia
+NOM-151 que emite un PSC autorizado. Además, el certificado identifica una
+cuenta del sistema, no a una persona ante la ley, y no se realizaron pruebas de
+carga.
+
+Como trabajo futuro se propone integrar un PSC autorizado, proteger la
+bitácora con un registro externo, permitir que el cliente consulte los
+documentos de su expediente y evaluar la usabilidad con el personal del
+despacho.
+
+% =====================================================================
+\section*{\centering\normalfont\normalsize\textsc{Reconocimientos}}
+% =====================================================================
+
+\noindent
+Los autores agradecen a la Dra. Sandra Díaz Santiago por su valiosa asesoría,
+dirección y mentoría a lo largo de este trabajo; al Instituto Politécnico
+Nacional y a la Escuela Superior de Cómputo por brindarles el espacio y la
+oportunidad de desarrollar el presente trabajo terminal; a los amigos y
+especialistas externos que los orientaron en el ámbito jurídico y
+enriquecieron el proyecto con su retroalimentación, y a sus familias, amigos y
+profesores por su apoyo incondicional.

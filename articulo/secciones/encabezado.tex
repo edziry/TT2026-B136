@@ -1,0 +1,44 @@
+% =====================================================================
+%  encabezado.tex - Titulo, autores, resumen y palabras clave
+% =====================================================================
+% =====================================================================
+%  Titulo, autores y datos de contacto
+% =====================================================================
+\twocolumn[{%
+  \centering
+  \vspace*{-14pt}
+  {\fontsize{14}{16.5}\selectfont\bfseries
+   Qadra: Prototipo de un Sistema Web para la Gestión de Expedientes\\
+   Digitales y Actividad Procesal de un Despacho Legal,\\
+   con Servicios de Integridad y No Repudio\par}
+  \vspace{2pt}
+  {\fontsize{12}{14}\selectfont Eduardo Alonso Sánchez, Hatziry Vitales
+   Herrera, Dra. Sandra Díaz Santiago (directora de TT)\par}
+  \vspace{3pt}
+  Escuela Superior de Cómputo I.P.N. Ciudad de México\par
+  Tel. 57-29-6000 ext. 52000 y 52021. E-mail:
+  \correo{ealonsos1900@alumno.ipn.mx}, \correo{hvitalesh1900@alumno.ipn.mx}\par
+  \vspace{22pt}
+}]
+
+% =====================================================================
+%  Resumen y palabras clave
+% =====================================================================
+{\fontsize{9}{10.35}\selectfont\bfseries
+\textit{\mdseries Resumen} –– El trabajo terminal presentado consiste en el
+desarrollo de Qadra, un prototipo de sistema web con el que un despacho legal
+administra expedientes penales conforme al Código Nacional de Procedimientos
+Penales y obtiene, sobre sus documentos y contratos, servicios criptográficos
+de integridad, confidencialidad y no repudio. Cada versión documental se cifra
+con AES-256-GCM bajo una llave propia, cada operación se registra en una
+bitácora encadenada por hash, los documentos se firman con RSA-3072 y SHA-256
+sin que la clave privada salga del equipo del titular y se sellan con tokens
+RFC~3161. El acceso combina Argon2id, un segundo factor TOTP y control por
+roles. Cada firma se exporta como un paquete de evidencia verificable con
+OpenSSL o en el navegador, sin depender del sistema. La ejecución de cierre
+aprobó 6\,397 pruebas automatizadas del servidor y la cobertura de los módulos
+criptográficos quedó entre 92.40 y 97.43\%.
+
+\vspace{10pt}
+\textit{\mdseries Palabras clave} –– Expedientes digitales, integridad, no
+repudio, firma digital, sellado de tiempo, criptografía aplicada.\par}
