@@ -20,7 +20,7 @@
 % Portada firmada: al compilar con
 %   lualatex "\def\PortadaFirmada{ruta/al/escaneo.pdf}\input{main}"
 % la portada se sustituye por el escaneo firmado por la directora.
-\ifdefined\PortadaFirmada\usepackage{pdfpages}\fi
+\usepackage{pdfpages}
 
 \begin{document}
 
@@ -33,9 +33,17 @@
 \fi
 \pagenumbering{roman}
 \input{frontmatter/documento-tecnico}
-\input{frontmatter/carta-responsiva}
+\IfFileExists{frontmatter/carta-responsiva-firmada.pdf}{%
+  \includepdf[pages=1,pagecommand={\thispagestyle{empty}\pdfbookmark[0]{Carta responsiva}{carta-responsiva}}]{frontmatter/carta-responsiva-firmada.pdf}%
+}{%
+  \input{frontmatter/carta-responsiva}%
+}
 \input{frontmatter/advertencia}
 \input{frontmatter/agradecimientos}
+\IfFileExists{frontmatter/autorizacion-difusion-firmada.pdf}{%
+  \includepdf[pages=1,pagecommand={\thispagestyle{empty}\pdfbookmark[0]{Carta de autorización de difusión}{autorizacion}}]{frontmatter/autorizacion-difusion-firmada.pdf}%
+  \includepdf[pages=2-,pagecommand={\thispagestyle{empty}}]{frontmatter/autorizacion-difusion-firmada.pdf}%
+}{}
 
 % ---------------- Índice -------------------------------------------
 \cleardoublepage
